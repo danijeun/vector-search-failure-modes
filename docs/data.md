@@ -34,10 +34,21 @@ they are kept and reported.
 * **Use:** OpenAI's v3 models are trained so that the first d values still form a usable embedding
   (Matryoshka training; the API exposes this as the `dimensions` parameter). Truncating and
   renormalizing gives a real dimension sweep from 3072 down to 64.
-* **Status:** not downloaded yet (Week 2).
+* **Files used:** the first 7 of 63 parquet files (about 110,000 entities, 2.8 GB), checked by SHA256.
+* **Sampling:** 100,000 base vectors and 1,000 queries, seed 0, truncated to 64, 128, 256, 512,
+  1024, 2048 and 3072 dimensions and renormalized.
 
 ## Synthetic data
 
-Gaussian data generated in code with a chosen intrinsic dimension embedded in a larger ambient
-dimension through a random rotation, optional clusters, and queries shifted by a chosen amount.
-Used to separate causes that real data mixes together. Every result averages at least 3 seeds.
+Generated in code (`src/knnfail/synthetic.py`), 100,000 points and 500 queries per setting, 3 seeds:
+
+* **Gaussian:** isotropic data on the unit sphere, so intrinsic dimension equals ambient dimension.
+* **Curved manifold:** m dimensional Gaussian codes z mapped to D dimensions by `tanh(A z + b)`, then
+  normalized. The map is nonlinear on purpose: a linear map would only be a rotation, which every
+  method handles trivially. A unit test checks that the measured LID matches m.
+* **Clusters:** 100 Gaussian clusters in 128 dimensions (sigma 1.0), chosen so ordinary queries match
+  MS MARCO (nearest neighbor similarity about 0.65, relative contrast about 1.7). Shifted queries move
+  ordinary queries by s along one fixed direction (like query mode embeddings sitting apart from
+  documents); between cluster queries blend points from two different clusters.
+
+Used to separate causes that real data mixes together.

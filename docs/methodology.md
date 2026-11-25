@@ -13,6 +13,9 @@ k nearest neighbor search with k = 10 under cosine similarity on unit vectors.
 | Share of queries with recall below 0.5 | Count of clear failures | Same reason |
 | Queries per second | One CPU thread | Fair speed comparison |
 | Build time, index memory | Build on all cores, memory on top of the raw vectors | Cost of each index |
+| ef needed for recall 0.9 | Smallest HNSW ef that reaches mean recall 0.9, interpolated on log ef over the sweep 10 to 512 | One number for how hard HNSW must work |
+| LSH cost for recall 0.9 | Smallest fraction of the data compared that reaches recall 0.9 over the (K, L) grid, interpolated along L on a log cost scale | LSH speed independent of our Python implementation |
+| Tree speedup | KD or Ball tree query time against a brute force scan written the same way (Euclidean, NumPy, one thread) | Below 1 means the tree is slower than a plain scan |
 
 ## Diagnostics that explain failures
 
@@ -34,11 +37,18 @@ k nearest neighbor search with k = 10 under cosine similarity on unit vectors.
 5. **Our LSH runs in Python**, so its cost is judged by the fraction of vectors compared, not by
    wall clock speed, and its recall is checked against the formula
    1 minus (1 minus (1 minus theta over pi) to the K) to the L.
-6. **Seeds and environment** are stored with every result (`results/*/summary.json`).
+6. **Seeds and environment** are stored with every result (`results/week1/summary.json`,
+   `results/week2/*_env.json`).
+7. **One evaluation for every setting.** All Week 2 experiments call `knnfail.bench.evaluate`, so each
+   point on every curve is measured the same way. LSH recall and cost for every L come from one pass
+   that records the first table where each point collides with the query; a unit test checks it
+   gives the same result as a normal search.
 
 ## Tests
 
 `tests/test_sanity.py` checks the code against answers known from theory: exact search matches a
 float64 computation, the SimHash collision rate matches 1 minus theta over pi, LSH with enough tables
-reaches recall 1, the collision formula has the right limits, and the LID estimator recovers the
-dimension of data with known intrinsic dimension.
+reaches recall 1, the collision formula has the right limits, the LID estimator recovers the
+dimension of data with known intrinsic dimension, the synthetic manifold has the intrinsic dimension
+it was built with, the fast LSH evaluation matches a normal search, and the batched hash keys match
+the per table keys. The run environment record is tested too.

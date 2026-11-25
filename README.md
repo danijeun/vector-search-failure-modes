@@ -50,6 +50,28 @@ What the baseline shows:
 | Local intrinsic dimension (MLE, k = 20) | 21 | 30 |
 | Cosine similarity to the true nearest neighbor | 0.69 | 0.58 |
 
+## Week 2 results: controlled failure experiments
+
+118 settings, each measured the same way (ground truth, relative contrast, LID, hubness, tree
+speedup, full HNSW ef sweep, full LSH grid). Synthetic runs use 100,000 points and 3 seeds.
+
+![Dimension sweeps](results/week2/fig_c1_synthetic.png)
+
+* **Intrinsic dimension decides, ambient dimension does not.** On Gaussian data HNSW recall at
+  ef = 32 falls from 1.00 at d = 8 to 0.32 at d = 64 and 0.02 at d = 1024, and LSH must compare
+  77% of the data for recall 0.9 at d = 1024. Data with intrinsic dimension 8 stays easy for
+  every method all the way to 1024 ambient dimensions.
+* **Truncating real embeddings does not reduce intrinsic dimension.** DBpedia vectors cut from
+  3072 to 64 dimensions keep LID near 29. HNSW gets worse (recall 0.92 to 0.79), and exact search
+  at 64 dimensions finds only 22% of the full dimension neighbors.
+* **Query shift hits HNSW hardest.** Synthetic queries between two clusters drop HNSW recall from
+  0.91 to 0.61 while LSH cost barely moves. Real Bing queries need about twice the ef of held out
+  passages (36 vs 17) for recall 0.9, consistent over 3 seeds.
+* **One measure explains most of it.** Across all settings, median LID has Spearman correlation
+  of minus 0.89 with HNSW recall and 0.82 with the LSH cost.
+
+![Everything vs LID](results/week2/fig_lid_explains.png)
+
 ## Research questions
 
 | Condition | What we vary | Hypotheses |
@@ -76,10 +98,10 @@ behavior. Unit tests check it against the theoretical collision rate of 1 minus 
 
 | Path | Contents |
 |---|---|
-| `src/knnfail/` | Python package: data loader, LSH, metrics (ground truth, recall, relative contrast, LID, hubness), run environment record |
+| `src/knnfail/` | Python package: data loaders, LSH, metrics (ground truth, recall, relative contrast, LID, hubness), synthetic data generators, the shared evaluation (`bench.py`), run environment record |
 | `experiments/` | One script per experiment; every setting is in `CONFIG` at the top of the script |
 | `results/` | Outputs of every run (CSV, JSON summary with config and environment, logs, figures) |
-| `deliverables/` | Weekly deliverables exactly as submitted |
+| `deliverables/` | Weekly deliverables as submitted (Week 2 with grammar fixes only) |
 | `docs/` | Data card, methodology and decision log |
 | `scripts/download_data.py` | Downloads the embeddings and verifies their SHA256 sums |
 | `tests/` | Sanity checks that separate code bugs from real algorithm limits |
@@ -93,9 +115,10 @@ git clone https://github.com/danijeun/vector-search-failure-modes.git
 cd vector-search-failure-modes
 python -m venv .venv && . .venv/bin/activate
 make setup        # pinned dependencies + editable install of knnfail
-make data         # about 2.1 GB into ~/data/cs634 (override with CS634_DATA), SHA256 checked
+make data         # about 4.6 GB (MS MARCO and DBpedia) into ~/data/cs634 (override with CS634_DATA), SHA256 checked
 make test         # unit tests, no data needed
 make week1        # baseline and LSH tuning, about 25 minutes on 16 threads
+make week2        # C1 and C2 experiments, about 1.5 hours on 16 threads
 make figures      # rebuilds the figures from results/
 ```
 
@@ -103,7 +126,12 @@ make figures      # rebuilds the figures from results/
 |---|---|---|
 | HNSW, LSH, exact search and diagnostics | `python experiments/week1_baseline.py` | `results/week1/summary.json`, `hnsw.csv`, `lsh.csv`, `exact.csv` |
 | Wider LSH sweep and theory check | `python experiments/week1_lsh_tuning.py` | `results/week1/lsh_tuning.csv` |
-| Figures | `python experiments/week1_figures.py` | `results/week1/fig_*.png` |
+| Figures (Week 1) | `python experiments/week1_figures.py` | `results/week1/fig_*.png` |
+| C1 synthetic (Gaussian and manifold sweeps) | `python experiments/week2_c1_synthetic.py` | `results/week2/c1_synthetic_*.csv` |
+| C1 real (DBpedia truncation) | `python experiments/week2_c1_dbpedia.py` | `results/week2/c1_dbpedia_*.csv` |
+| C2 synthetic (cluster shift) | `python experiments/week2_c2_synthetic.py` | `results/week2/c2_synthetic_*.csv` |
+| C2 real (MS MARCO ID vs OOD, 3 seeds) | `python experiments/week2_c2_msmarco.py` | `results/week2/c2_msmarco_*.csv` |
+| Figures (Week 2) | `python experiments/week2_figures.py` | `results/week2/fig_*.png` |
 
 Search latency is measured on one thread (BLAS limited with `threadpoolctl`, `hnswlib` set to one
 thread), following ANN Benchmarks. Index builds use all cores and are reported separately. Each
@@ -116,7 +144,7 @@ tuned setting.
 |---|---|---|
 | MS MARCO passages and dev queries, embedded with Cohere `embed-english-v3.0` ([Hugging Face](https://huggingface.co/datasets/Cohere/beir-embed-english-v3)) | Main set; ID and OOD queries for C2 | MS MARCO: non commercial research only. Embeddings published by Cohere |
 | DBpedia entities with OpenAI `text-embedding-3-large`, 3072 dimensions ([Hugging Face](https://huggingface.co/datasets/Qdrant/dbpedia-entities-openai3-text-embedding-3-large-3072-1M)) | Real data part of C1 (dimension truncation) | Apache 2.0 (Qdrant) |
-| Synthetic Gaussian data | Controlled intrinsic dimension, clusters and query shift | Generated in code |
+| Synthetic data (Gaussian, curved manifold, clusters) | Controlled intrinsic dimension, clusters and query shift | Generated in code (`src/knnfail/synthetic.py`) |
 
 No data is stored in this repository. See [docs/data.md](docs/data.md) for sampling and the ID and
 OOD query definitions.
@@ -126,7 +154,7 @@ OOD query definitions.
 | Week | Due | Deliverable | Status |
 |---|---|---|---|
 | 1 | Nov 16, 2026 | [Proposal and baseline](deliverables/week1/proposal.pdf) | Submitted |
-| 2 | Nov 23, 2026 | C1 and C2 experiments | In progress |
+| 2 | Nov 23, 2026 | [Experimental results](deliverables/week2/report.pdf) ([data and figures](results/week2/)) | Submitted |
 | 3 | Nov 30, 2026 | Explanations and mitigations | Planned |
 | 4 | Dec 7, 2026 | Final report, code, 12 minute presentation | Planned |
 

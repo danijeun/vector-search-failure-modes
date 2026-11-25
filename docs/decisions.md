@@ -11,3 +11,11 @@
 | Nov 15, 2026 | Sample 200,000 passages | WSL sees about 7.8 GB of RAM |
 | Nov 15, 2026 | Widen the LSH sweep to K from 4 to 12 and L up to 256 | The first grid (K from 12 to 20, L up to 64) never reached high recall, which would have been an unfair comparison |
 | Nov 15, 2026 | Judge LSH by fraction of vectors compared | Our LSH is plain Python, so its wall clock time is not comparable with compiled libraries |
+| Nov 19, 2026 | Synthetic manifold built as `tanh(A z + b)`, then normalized | A linear map of m Gaussian dimensions is only a rotation, which every method handles trivially; the nonlinear map keeps intrinsic dimension m at any ambient dimension (unit test checks measured LID) |
+| Nov 19, 2026 | Dropped d = 2 from the Gaussian sweep | Points on the unit circle produce float32 ties, giving a meaningless LID of 0.1 and contrast of 10^12 |
+| Nov 19, 2026 | Cluster data: 100 clusters, d = 128, sigma 1.0 | Chosen so in distribution queries match MS MARCO (nearest neighbor similarity about 0.65, relative contrast about 1.7) |
+| Nov 19, 2026 | LSH cost for recall 0.9 interpolated on a log cost scale | The (K, L) grid is coarse, so the raw minimum jumps in steps; interpolation along L for each K gives a smooth, comparable number |
+| Nov 19, 2026 | LSH evaluated through the first table where each point collides with the query | Gives recall and cost for every L from one pass; a unit test checks it equals the normal search |
+| Nov 19, 2026 | Week 2 results come from the code in the Week 2 code commit | The runs started before that code was committed, so the environment files record `6fa30f4+dirty`; the code was not changed afterwards |
+| Nov 25, 2026 | Week 2 report stored with grammar fixes | Typos and the generative AI sentence were corrected after submission; numbers, figures and layout are unchanged |
+| Nov 19, 2026 | Three seeds for synthetic and MS MARCO runs, one for DBpedia | DBpedia loads 3072 dimension vectors and is the slowest; seed spread elsewhere was small |
