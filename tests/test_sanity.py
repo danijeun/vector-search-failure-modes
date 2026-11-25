@@ -86,3 +86,38 @@ def test_run_info_records_environment():
     info = run_info(Path(__file__).resolve().parents[1])
     assert info["versions"]["numpy"] == np.__version__
     assert info["cpu_count"] and info["python"]
+
+
+def test_first_hit_matches_search():
+    from knnfail.lsh import first_hit_tables, sweep_from_first_hit
+    rng = np.random.default_rng(3)
+    X = rng.standard_normal((3000, 32)).astype(np.float32); X /= np.linalg.norm(X, axis=1, keepdims=True)
+    Q = X[:40] + 0.3 * rng.standard_normal((40, 32)).astype(np.float32)
+    Q /= np.linalg.norm(Q, axis=1, keepdims=True)
+    lsh = SimHashLSH(32, n_bits=6, n_tables=8, seed=1).fit(X)
+    truth, _ = exact_knn(X, Q, 10)
+    fh = first_hit_tables(lsh, Q)
+    rows = sweep_from_first_hit(fh, truth, 10, [1, 3, 8])
+    for row in rows:
+        I, nc = lsh.search(Q, 10, n_tables=row["L"])
+        assert abs(recall_at_k(I, truth, 10).mean() - row["recall"]) < 1e-12
+        assert abs(nc.mean() / len(X) - row["cand_frac"]) < 1e-12
+
+
+def test_manifold_has_requested_intrinsic_dimension():
+    from knnfail.synthetic import Manifold
+    rng = np.random.default_rng(0)
+    for m, D in ((4, 256), (4, 32)):
+        M = Manifold(m, D, rng)
+        X, Q = M.sample(20000, rng), M.sample(200, rng)
+        _, sims = exact_knn(X, Q, 20)
+        assert 2.5 < np.median(lid_mle(sims)) < 6.5        # about m, whatever D is
+
+
+def test_all_keys_matches_per_table_keys():
+    rng = np.random.default_rng(5)
+    X = rng.standard_normal((500, 24)).astype(np.float32)
+    lsh = SimHashLSH(24, n_bits=7, n_tables=5, seed=2)
+    allk = lsh.all_keys(X, chunk=128)
+    for t in range(5):
+        assert np.array_equal(allk[:, t], lsh._keys(X, t))

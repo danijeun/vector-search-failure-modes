@@ -86,3 +86,29 @@ def load_msmarco(n_base: int, n_queries: int, seed: int = 0) -> Split:
         q_ood=_emb_to_numpy(qt.column("emb")),
         q_ood_text=qt.column("text").to_pylist(),
     )
+
+
+DBPEDIA = DATA_DIR / "dbpedia"
+DBPEDIA_COL = "text-embedding-3-large-3072-embedding"
+
+
+def load_dbpedia(n_base: int, n_queries: int, seed: int = 0, n_files: int = 7):
+    """DBpedia entities embedded with OpenAI text-embedding-3-large (3072 dims, unit length).
+    Uses the first n_files of the 63 published files (15,874 rows each) and splits a random
+    sample into base and held out queries. Returns (base, queries) as float32."""
+    files = sorted(DBPEDIA.glob("train-*.parquet"))[:n_files]
+    if len(files) < n_files:
+        raise FileNotFoundError(f"need {n_files} DBpedia files in {DBPEDIA}; run scripts/download_data.py")
+    X = np.concatenate([_emb_to_numpy(pq.read_table(f, columns=[DBPEDIA_COL]).column(0)) for f in files])
+    need = n_base + n_queries
+    if need > len(X):
+        raise ValueError(f"asked for {need} rows, have {len(X)}")
+    perm = np.random.default_rng(seed).permutation(len(X))[:need]
+    return np.ascontiguousarray(X[perm[:n_base]]), np.ascontiguousarray(X[perm[n_base:]])
+
+
+def truncate(X: np.ndarray, d: int) -> np.ndarray:
+    """Matryoshka truncation: keep the first d values and renormalize, which is what the
+    OpenAI API `dimensions` parameter does."""
+    Y = np.ascontiguousarray(X[:, :d])
+    return Y / np.linalg.norm(Y, axis=1, keepdims=True)
