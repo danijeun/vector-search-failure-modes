@@ -19,3 +19,10 @@
 | Nov 19, 2026 | Week 2 results come from the code in the Week 2 code commit | The runs started before that code was committed, so the environment files record `6fa30f4+dirty`; the code was not changed afterwards |
 | Nov 25, 2026 | Week 2 report stored with grammar fixes | Typos and the generative AI sentence were corrected after submission; numbers, figures and layout are unchanged |
 | Nov 19, 2026 | Three seeds for synthetic and MS MARCO runs, one for DBpedia | DBpedia loads 3072 dimension vectors and is the slowest; seed spread elsewhere was small |
+| Nov 26, 2026 | Explain LSH cost with the LSH exponent rho, regenerating every Week 2 setting from its seed | rho is the quantity LSH theory says sets the cost, so it explains rather than only correlates; regenerating avoids storing the data |
+| Nov 26, 2026 | Rebuild the HNSW graph in FAISS (same M = 16, efConstruction 200) for the mechanism study | FAISS exposes the links and counts distance computations per query; `hnswlib` does not |
+| Nov 27, 2026 | Query bridges inserted with `hnswlib` `mark_deleted` | Deleted nodes are still walked but never returned, so the bridges change only the search path; a unit test checks this |
+| Nov 27, 2026 | Bridge pool = the 5,980 dev questions not used as test queries, with an equal number of extra passages as control | Keeps test queries out of the index; the control separates "more nodes" from "nodes where queries land" |
+| Nov 28, 2026 | Timed Week 3 runs one at a time | Running the mechanism study and M2 together ran out of memory (WSL sees about 7.8 GB) |
+| Nov 29, 2026 | Week 3 results come from the code in the Week 3 code commit | The runs used that code before it was committed, so the environment files record `994fec7+dirty`; the code was not changed afterwards |
+| Dec 2, 2026 | Week 3 report stored exactly as submitted | No edits after submission |

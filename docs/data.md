@@ -24,6 +24,9 @@
   embedded in query mode by the same model. Same model and topics, but a different kind of text and
   encoder mode. This is what a deployed RAG system receives.
 
+For the Week 3 query bridges (mitigation M3) the other 5,980 dev questions, never used as test
+queries, form the pool of past user questions; `Split.q_ood_rows` records which rows were tested.
+
 Seed 0 for every sample. 4.3% of ID queries have a near duplicate in the base (cosine above 0.95);
 they are kept and reported.
 

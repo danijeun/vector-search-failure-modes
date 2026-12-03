@@ -72,6 +72,34 @@ speedup, full HNSW ef sweep, full LSH grid). Synthetic runs use 100,000 points a
 
 ![Everything vs LID](results/week2/fig_lid_explains.png)
 
+## Week 3 results: why the failures happen and what helps
+
+![Why](results/week3/fig_why.png)
+
+* **LSH: the collision gap closes.** The LSH exponent rho (He, Kumar, Chang 2012), computed from
+  the angle to the 10th neighbor and to a random point, orders the measured Week 2 LSH cost for
+  all 118 settings (Spearman 0.94, relative contrast minus 0.93, LID 0.82) and puts every data set
+  on one curve. Above rho = 0.4 the cost grows as e^(6.5 rho), slower than the asymptotic n^rho, so
+  theory gets the order right but not the rate.
+* **HNSW: the true neighbors of shifted queries are anti hubs.** In the same graph rebuilt in FAISS,
+  28% of MS MARCO user questions have neighbors in the lowest hubness (N10) bin vs 13% of held out
+  passages. Within a bin both query sets reach almost the same recall; only the lowest bin keeps a
+  gap (0.79 vs 0.89). Not explained yet: synthetic queries shifted by s = 2, and DBpedia at 64
+  dimensions (candidate cause for Week 4: rising base hubness).
+
+![Mitigations](results/week3/fig_mitigations.png)
+
+* **M1, PCA with exact rerank, fixes the truncation failure.** On DBpedia, HNSW on 256 PCA
+  dimensions with a rerank of 50 candidates reaches recall 0.96 at 1,800 queries/s vs 0.965 at 940
+  on all 3072 dimensions, with an index of 112 MB instead of 1,186 MB. It fails where predicted: on
+  Gaussian data, and less help for user questions since the PCA is fit on passages.
+* **M2, query directed multiprobe LSH, cuts the memory.** For recall 0.9 on MS MARCO, 4 tables
+  with 32 probes replace 64 plain tables for passages (4 to 8 for questions), and compare less data.
+* **M3, HNSW under query shift, helps little at equal speed.** M = 32 or 48 and 5,980 past user
+  questions inserted as navigation only nodes both raise recall at ef = 32 (0.902 to 0.934 and
+  0.917), but at equal queries per second the curves nearly coincide. Raising ef remains the main
+  remedy.
+
 ## Research questions
 
 | Condition | What we vary | Hypotheses |
@@ -80,8 +108,8 @@ speedup, full HNSW ef sweep, full LSH grid). Synthetic runs use 100,000 points a
 | C2 Query distribution shift | Held out passages vs real Bing questions, plus a controlled synthetic shift | HNSW recall drops for shifted queries; LSH follows relative contrast rather than the shift; exact search is the control |
 | C3 Dataset size (if time allows) | 10k to 1M vectors | Build time, memory and latency scaling |
 
-Mitigations planned for Week 3: PCA with exact reranking, multiprobe LSH, larger ef and M, adding
-sample queries to the HNSW graph, and hubness reduction, each reported with its cost.
+Week 3 tested three mitigations against the original setup (PCA with exact reranking, multiprobe
+LSH, larger M and query bridges in the HNSW graph), each reported with its cost.
 
 ## Algorithms
 
@@ -101,7 +129,7 @@ behavior. Unit tests check it against the theoretical collision rate of 1 minus 
 | `src/knnfail/` | Python package: data loaders, LSH, metrics (ground truth, recall, relative contrast, LID, hubness), synthetic data generators, the shared evaluation (`bench.py`), run environment record |
 | `experiments/` | One script per experiment; every setting is in `CONFIG` at the top of the script |
 | `results/` | Outputs of every run (CSV, JSON summary with config and environment, logs, figures) |
-| `deliverables/` | Weekly deliverables as submitted (Week 2 with grammar fixes only) |
+| `deliverables/` | Weekly deliverables as submitted (Week 2 with grammar fixes only; Week 3 unchanged) |
 | `docs/` | Data card, methodology and decision log |
 | `scripts/download_data.py` | Downloads the embeddings and verifies their SHA256 sums |
 | `tests/` | Sanity checks that separate code bugs from real algorithm limits |
@@ -119,6 +147,7 @@ make data         # about 4.6 GB (MS MARCO and DBpedia) into ~/data/cs634 (overr
 make test         # unit tests, no data needed
 make week1        # baseline and LSH tuning, about 25 minutes on 16 threads
 make week2        # C1 and C2 experiments, about 1.5 hours on 16 threads
+make week3        # mechanisms and mitigations, about 2 hours on 16 threads
 make figures      # rebuilds the figures from results/
 ```
 
@@ -132,6 +161,12 @@ make figures      # rebuilds the figures from results/
 | C2 synthetic (cluster shift) | `python experiments/week2_c2_synthetic.py` | `results/week2/c2_synthetic_*.csv` |
 | C2 real (MS MARCO ID vs OOD, 3 seeds) | `python experiments/week2_c2_msmarco.py` | `results/week2/c2_msmarco_*.csv` |
 | Figures (Week 2) | `python experiments/week2_figures.py` | `results/week2/fig_*.png` |
+| LSH exponent rho for every Week 2 setting | `python experiments/week3_lsh_rho.py` | `results/week3/a1_lsh_rho.csv` |
+| HNSW mechanism per query (FAISS graph, hubness) | `python experiments/week3_mechanism.py` | `results/week3/a2_mechanism_*.csv` |
+| M1 PCA with exact rerank | `python experiments/week3_m1_pca.py` | `results/week3/m1_pca_*.csv` |
+| M2 query directed multiprobe LSH | `python experiments/week3_m2_multiprobe.py` | `results/week3/m2_multiprobe.csv` |
+| M3 larger M and query bridges in HNSW | `python experiments/week3_m3_hnsw.py` | `results/week3/m3_hnsw.csv` |
+| Figures (Week 3) | `python experiments/week3_figures.py` | `results/week3/fig_*.png` |
 
 Search latency is measured on one thread (BLAS limited with `threadpoolctl`, `hnswlib` set to one
 thread), following ANN Benchmarks. Index builds use all cores and are reported separately. Each
@@ -155,7 +190,7 @@ OOD query definitions.
 |---|---|---|---|
 | 1 | Nov 16, 2026 | [Proposal and baseline](deliverables/week1/proposal.pdf) | Submitted |
 | 2 | Nov 23, 2026 | [Experimental results](deliverables/week2/report.pdf) ([data and figures](results/week2/)) | Submitted |
-| 3 | Nov 30, 2026 | Explanations and mitigations | Planned |
+| 3 | Nov 30, 2026 | [Explanations and mitigations](deliverables/week3/report.pdf) ([data and figures](results/week3/)) | Submitted |
 | 4 | Dec 7, 2026 | Final report, code, 12 minute presentation | Planned |
 
 ## Team
@@ -175,6 +210,7 @@ known answers, and every reported number comes from our own runs in `results/`.
 * Bajaj et al. (2016). MS MARCO. arXiv:1611.09268.
 * Beyer, Goldstein, Ramakrishnan, Shaft (1999). When is "nearest neighbor" meaningful? ICDT.
 * Charikar (2002). Similarity estimation techniques from rounding algorithms. STOC.
+* Chen et al. (2024). RoarGraph: a projected bipartite graph for efficient cross modal approximate nearest neighbor search. VLDB.
 * He, Kumar, Chang (2012). On the difficulty of nearest neighbor search. ICML.
 * Jaiswal et al. (2022). OOD DiskANN: efficient and scalable graph ANNS for out of distribution queries. arXiv:2211.12850.
 * Malkov, Yashunin (2018). Efficient and robust approximate nearest neighbor search using hierarchical navigable small world graphs. IEEE TPAMI.

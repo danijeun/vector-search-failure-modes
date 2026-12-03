@@ -24,6 +24,9 @@ k nearest neighbor search with k = 10 under cosine similarity on unit vectors.
 | Relative contrast | Mean distance from the query to the data divided by the distance to its nearest neighbor. Near 1 means the nearest neighbor is barely nearer than a random point | He, Kumar, Chang (2012) |
 | Local intrinsic dimension | Maximum likelihood estimate from the query's k = 20 nearest distances | Levina and Bickel (2004); Amsaleg et al. (2015) |
 | Hubness | Skew of how often each point appears in other points' neighbor lists | Radovanović et al. (2010) |
+| LSH exponent rho (Week 3) | ln(1 minus theta_10/pi) over ln(1 minus theta_random/pi), with theta_10 the angle to the 10th neighbor and theta_random the median angle to random points. LSH theory says the best LSH compares about n^rho points | He, Kumar, Chang (2012); Indyk and Motwani (1998) |
+| Neighbor hubness N10 (Week 3) | For each query, how often its true neighbors appear among the 10 nearest neighbors of other base points; low means anti hubs, hard for a greedy walk to reach | Radovanović et al. (2010) |
+| HNSW search work (Week 3) | Distance computations per query in the same graph rebuilt in FAISS | |
 
 ## Fairness rules
 
@@ -38,11 +41,15 @@ k nearest neighbor search with k = 10 under cosine similarity on unit vectors.
    wall clock speed, and its recall is checked against the formula
    1 minus (1 minus (1 minus theta over pi) to the K) to the L.
 6. **Seeds and environment** are stored with every result (`results/week1/summary.json`,
-   `results/week2/*_env.json`).
+   `results/week2/*_env.json`, `results/week3/*_env.json`).
 7. **One evaluation for every setting.** All Week 2 experiments call `knnfail.bench.evaluate`, so each
    point on every curve is measured the same way. LSH recall and cost for every L come from one pass
    that records the first table where each point collides with the query; a unit test checks it
    gives the same result as a normal search.
+8. **Mitigations are compared against the original on the same curve and with their cost**
+   (Week 3): recall vs queries per second at equal search budgets, plus index memory and build time.
+   Multiprobe LSH uses the same first hit evaluation per number of probes; query bridges are
+   compared against the same number of extra passages.
 
 ## Tests
 
@@ -51,4 +58,5 @@ float64 computation, the SimHash collision rate matches 1 minus theta over pi, L
 reaches recall 1, the collision formula has the right limits, the LID estimator recovers the
 dimension of data with known intrinsic dimension, the synthetic manifold has the intrinsic dimension
 it was built with, the fast LSH evaluation matches a normal search, and the batched hash keys match
-the per table keys. The run environment record is tested too.
+the per table keys, multiprobe with one probe equals plain LSH and more probes only add candidates,
+and HNSW bridge nodes are walked but never returned. The run environment record is tested too.
