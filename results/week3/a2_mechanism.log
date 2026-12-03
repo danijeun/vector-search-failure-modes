@@ -1,0 +1,21 @@
+19:00:12 synthetic
+  synthetic: N_k + graph in 117s
+    shift_0.0: recall 0.919 ndis 677 in-degree of true nn 31.1 (base 22.2) N_k of true nn 31.0 anti-hub share 0.013
+    shift_1.0: recall 0.854 ndis 707 in-degree of true nn 26.4 (base 22.2) N_k of true nn 18.1 anti-hub share 0.048
+    shift_2.0: recall 0.614 ndis 766 in-degree of true nn 24.2 (base 22.2) N_k of true nn 11.7 anti-hub share 0.090
+    between_0.5: recall 0.633 ndis 699 in-degree of true nn 27.0 (base 22.2) N_k of true nn 19.9 anti-hub share 0.042
+19:02:13 msmarco
+20:35:43 msmarco
+  msmarco: N_k + graph in 651s
+    ID: recall 0.954 ndis 734 in-degree of true nn 24.6 (base 23.7) N_k of true nn 16.1 anti-hub share 0.004
+    OOD: recall 0.904 ndis 747 in-degree of true nn 23.7 (base 23.7) N_k of true nn 13.1 anti-hub share 0.009
+20:47:30 dbpedia 64
+  dbpedia_64: N_k + graph in 88s
+    ID: recall 0.810 ndis 946 in-degree of true nn 32.0 (base 27.6) N_k of true nn 16.3 anti-hub share 0.004
+20:49:01 dbpedia 256
+  dbpedia_256: N_k + graph in 102s
+    ID: recall 0.913 ndis 871 in-degree of true nn 29.3 (base 27.0) N_k of true nn 14.1 anti-hub share 0.003
+20:50:48 dbpedia 3072
+  dbpedia_3072: N_k + graph in 366s
+    ID: recall 0.929 ndis 841 in-degree of true nn 27.7 (base 26.6) N_k of true nn 12.8 anti-hub share 0.002
+done

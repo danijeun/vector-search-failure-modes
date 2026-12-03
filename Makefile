@@ -3,7 +3,7 @@ SHELL := /bin/bash
 
 PY ?= python
 
-.PHONY: setup data verify test lint week1 week2 figures reproduce
+.PHONY: setup data verify test lint week1 week2 week3 figures reproduce
 
 setup:        ## install pinned dependencies and the package in editable mode
 	$(PY) -m pip install -r requirements.txt
@@ -32,8 +32,16 @@ week2:        ## C1 and C2 experiments (about 1.5 hours on 16 cores); each scrip
 	$(PY) -u experiments/week2_c1_dbpedia.py   | tee results/week2/c1_dbpedia.log
 	$(PY) -u experiments/week2_c2_msmarco.py   | tee results/week2/c2_msmarco.log
 
+week3:        ## mechanisms and mitigations (about 2 hours on 16 cores); timed runs go one at a time
+	$(PY) -u experiments/week3_lsh_rho.py       | tee results/week3/a1_lsh_rho.log
+	$(PY) -u experiments/week3_mechanism.py     | tee results/week3/a2_mechanism.log
+	$(PY) -u experiments/week3_m2_multiprobe.py | tee results/week3/m2_multiprobe.log
+	$(PY) -u experiments/week3_m3_hnsw.py       | tee results/week3/m3_hnsw.log
+	$(PY) -u experiments/week3_m1_pca.py        | tee results/week3/m1_pca.log
+
 figures:
 	$(PY) experiments/week1_figures.py
 	$(PY) experiments/week2_figures.py
+	$(PY) experiments/week3_figures.py
 
-reproduce: verify test week1 week2 figures
+reproduce: verify test week1 week2 week3 figures
