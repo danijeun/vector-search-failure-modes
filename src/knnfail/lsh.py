@@ -136,3 +136,66 @@ def sweep_from_first_hit(first_hit: np.ndarray, truth: np.ndarray, k: int, table
         rows.append(dict(L=L, recall=float(r.mean()), recall_p5=float(np.percentile(r, 5)),
                          cand_frac=float((first_hit < L).sum(axis=1).mean() / n)))
     return rows
+
+
+# ---- multiprobe (Lv et al., VLDB 2007) ---------------------------------------------
+
+def _flip_masks(K: int, max_flips: int = 2) -> np.ndarray:
+    """All bit masks with at most max_flips bits set, shape (n_masks, K) bool, the empty
+    mask first."""
+    from itertools import combinations
+    rows = [()]
+    for f in range(1, max_flips + 1):
+        rows += list(combinations(range(K), f))
+    M = np.zeros((len(rows), K), dtype=bool)
+    for i, r in enumerate(rows):
+        M[i, list(r)] = True
+    return M
+
+
+def probe_sequence(z: np.ndarray, n_probes: int, max_flips: int = 2) -> np.ndarray:
+    """Query directed probe order for one table. z = projections of the queries on the K
+    hyperplanes, shape (m, K). A probe flips a set of bits of the query key; its score is the
+    sum of z_j^2 over the flipped bits (how far the query is from those hyperplanes), and
+    probes are taken from the lowest score up. Returns the XOR masks, shape (m, n_probes)
+    uint64; the first is always 0 (the query's own bucket)."""
+    m, K = z.shape
+    F = _flip_masks(K, max_flips)                                   # (P, K)
+    n_probes = min(n_probes, len(F))
+    score = (z ** 2) @ F.T.astype(z.dtype)                          # (m, P)
+    order = np.argsort(score, axis=1, kind="stable")[:, :n_probes]
+    w = np.uint64(1) << np.arange(K, dtype=np.uint64)
+    fmask = (F.astype(np.uint64) * w).sum(axis=1, dtype=np.uint64)  # (P,)
+    return fmask[order]
+
+
+def first_hit_multiprobe(lsh: SimHashLSH, Q: np.ndarray, probes, n_tables: int | None = None,
+                         max_flips: int = 2, chunk: int = 16) -> dict:
+    """first_hit_tables for multiprobe LSH. For every T in `probes`, entry [q, i] is the first
+    table where base point i falls in one of the T buckets probed for query q, or L if none.
+    T = 1 gives exactly first_hit_tables. Returns {T: (m, n) int16}."""
+    L = lsh.L if n_tables is None else n_tables
+    probes = sorted(probes)
+    Tmax = probes[-1]
+    m, n = len(Q), len(lsh.X)
+    out = {T: np.full((m, n), L, dtype=np.int16) for T in probes}
+    base_keys, q_keys = lsh.all_keys(lsh.X, L), lsh.all_keys(Q, L)
+    for t in range(L - 1, -1, -1):
+        z = Q @ lsh.planes[t]                                       # (m, K)
+        masks = probe_sequence(z, Tmax, max_flips)                  # (m, Tmax)
+        bk = base_keys[:, t]
+        for s in range(0, m, chunk):
+            diff = bk[None, :] ^ q_keys[s:s + chunk, t][:, None]    # (c, n)
+            near = np.bitwise_count(diff) <= max_flips
+            for j in range(diff.shape[0]):
+                idx = np.nonzero(near[j])[0]
+                if not len(idx):
+                    continue
+                mk = masks[s + j]
+                o = np.argsort(mk)
+                pos = np.minimum(np.searchsorted(mk[o], diff[j, idx]), len(mk) - 1)
+                hit = mk[o][pos] == diff[j, idx]
+                rank = np.where(hit, o[pos], Tmax)                  # probe number of the bucket
+                for T in probes:
+                    out[T][s + j, idx[rank < T]] = t
+    return out

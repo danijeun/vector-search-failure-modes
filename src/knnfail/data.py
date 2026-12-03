@@ -34,6 +34,7 @@ class Split:
     q_id: np.ndarray        # (m, d) in distribution queries
     q_ood: np.ndarray       # (m, d) real user queries
     q_ood_text: list
+    q_ood_rows: np.ndarray | None = None   # row numbers of the OOD queries in queries_dev
 
 
 def _emb_to_numpy(col) -> np.ndarray:
@@ -85,6 +86,7 @@ def load_msmarco(n_base: int, n_queries: int, seed: int = 0) -> Split:
         q_id=np.ascontiguousarray(X[q_idx]),
         q_ood=_emb_to_numpy(qt.column("emb")),
         q_ood_text=qt.column("text").to_pylist(),
+        q_ood_rows=qsel,
     )
 
 

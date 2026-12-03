@@ -121,3 +121,42 @@ def test_all_keys_matches_per_table_keys():
     allk = lsh.all_keys(X, chunk=128)
     for t in range(5):
         assert np.array_equal(allk[:, t], lsh._keys(X, t))
+
+
+def test_multiprobe_one_probe_equals_plain_and_more_probes_only_add():
+    from knnfail.lsh import SimHashLSH, first_hit_multiprobe, first_hit_tables, probe_sequence
+    rng = np.random.default_rng(3)
+    X = unit(rng.standard_normal((2000, 16)).astype(np.float32))
+    Q = unit(rng.standard_normal((20, 16)).astype(np.float32))
+    lsh = SimHashLSH(16, n_bits=8, n_tables=6, seed=1)
+    lsh.X = X
+    plain = first_hit_tables(lsh, Q)
+    mp = first_hit_multiprobe(lsh, Q, [1, 4, 9])
+    assert np.array_equal(mp[1], plain)
+    assert (mp[4] <= mp[1]).all() and (mp[9] <= mp[4]).all() and (mp[9] < mp[1]).any()
+    # with 9 = 1 + K probes and one flip allowed, probes are exactly the Hamming ball of radius 1
+    ball = first_hit_multiprobe(lsh, Q, [9], max_flips=1)[9]
+    keys_b, keys_q = lsh.all_keys(X), lsh.all_keys(Q)
+    want = np.full_like(plain, 6)
+    for t in range(5, -1, -1):
+        hd = np.bitwise_count(keys_b[None, :, t] ^ keys_q[:, None, t])
+        want[hd <= 1] = t
+    assert np.array_equal(ball, want)
+    seq = probe_sequence(Q[:3] @ lsh.planes[0], 5)
+    assert (seq[:, 0] == 0).all() and all(len(set(r)) == 5 for r in seq)
+
+
+def test_bridge_nodes_are_walked_but_never_returned():
+    import hnswlib
+    rng = np.random.default_rng(4)
+    X = unit(rng.standard_normal((3000, 16)).astype(np.float32))
+    Q = unit(rng.standard_normal((50, 16)).astype(np.float32))
+    idx = hnswlib.Index(space="ip", dim=16)
+    idx.init_index(max_elements=3000 + 500, M=8, ef_construction=100, random_seed=0)
+    idx.add_items(X, np.arange(3000))
+    idx.add_items(Q[:25].repeat(20, axis=0)[:500], np.arange(3000, 3500))   # bridges right on the queries
+    for i in range(3000, 3500):
+        idx.mark_deleted(i)
+    idx.set_ef(50)
+    ids, _ = idx.knn_query(Q, k=10)
+    assert (ids < 3000).all()
