@@ -27,6 +27,8 @@ k nearest neighbor search with k = 10 under cosine similarity on unit vectors.
 | LSH exponent rho (Week 3) | ln(1 minus theta_10/pi) over ln(1 minus theta_random/pi), with theta_10 the angle to the 10th neighbor and theta_random the median angle to random points. LSH theory says the best LSH compares about n^rho points | He, Kumar, Chang (2012); Indyk and Motwani (1998) |
 | Neighbor hubness N10 (Week 3) | For each query, how often its true neighbors appear among the 10 nearest neighbors of other base points; low means anti hubs, hard for a greedy walk to reach | Radovanović et al. (2010) |
 | HNSW search work (Week 3) | Distance computations per query in the same graph rebuilt in FAISS | |
+| Links among the true neighbors (Week 4) | Number of level 0 graph links (directed) among a query's 10 true neighbors; few links mean the neighbors are scattered across regions of the graph | |
+| Start point test (Week 4) | Recall when level 0 search starts at the query's true nearest neighbor or at a random node, compared with the normal upper level descent | |
 
 ## Fairness rules
 
@@ -41,7 +43,7 @@ k nearest neighbor search with k = 10 under cosine similarity on unit vectors.
    wall clock speed, and its recall is checked against the formula
    1 minus (1 minus (1 minus theta over pi) to the K) to the L.
 6. **Seeds and environment** are stored with every result (`results/week1/summary.json`,
-   `results/week2/*_env.json`, `results/week3/*_env.json`).
+   `results/week*/*_env.json`).
 7. **One evaluation for every setting.** All Week 2 experiments call `knnfail.bench.evaluate`, so each
    point on every curve is measured the same way. LSH recall and cost for every L come from one pass
    that records the first table where each point collides with the query; a unit test checks it
@@ -50,6 +52,11 @@ k nearest neighbor search with k = 10 under cosine similarity on unit vectors.
    (Week 3): recall vs queries per second at equal search budgets, plus index memory and build time.
    Multiprobe LSH uses the same first hit evaluation per number of probes; query bridges are
    compared against the same number of extra passages.
+9. **Our own HNSW search for inspection** (Week 4). `knnfail.graph.HNSWGraph` copies the links of a
+   FAISS HNSW graph and repeats the standard search (greedy on upper levels, beam of ef on level 0),
+   so the start point can be forced and every evaluated node recorded. A unit test checks it
+   returns the same neighbors as FAISS. Hubness reduction is tested by centering (subtract the base
+   mean, renormalize), with the top ef candidates reranked by the original cosine.
 
 ## Tests
 
@@ -59,4 +66,4 @@ reaches recall 1, the collision formula has the right limits, the LID estimator 
 dimension of data with known intrinsic dimension, the synthetic manifold has the intrinsic dimension
 it was built with, the fast LSH evaluation matches a normal search, and the batched hash keys match
 the per table keys, multiprobe with one probe equals plain LSH and more probes only add candidates,
-and HNSW bridge nodes are walked but never returned. The run environment record is tested too.
+HNSW bridge nodes are walked but never returned, and our HNSW search matches FAISS. The run environment record is tested too.

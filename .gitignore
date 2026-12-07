@@ -17,7 +17,6 @@ data/
 # Local working files that are not part of the repository
 local/
 00_Plan.md
-reports/
 
 # OS and editors
 .DS_Store
@@ -29,3 +28,6 @@ desktop.ini
 # Secrets
 .env
 *.key
+
+# Console logs from experiment runs (the CSVs hold the numbers)
+results/**/*.log

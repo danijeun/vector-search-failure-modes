@@ -26,3 +26,8 @@
 | Nov 28, 2026 | Timed Week 3 runs one at a time | Running the mechanism study and M2 together ran out of memory (WSL sees about 7.8 GB) |
 | Nov 29, 2026 | Week 3 results come from the code in the Week 3 code commit | The runs used that code before it was committed, so the environment files record `994fec7+dirty`; the code was not changed afterwards |
 | Dec 2, 2026 | Week 3 report stored exactly as submitted | No edits after submission |
+| Dec 3, 2026 | C3 run on nested MS MARCO samples from 12,500 to 200,000, not 400,000 | Loading 400,000 vectors peaks near 5 GB of the 7.8 GB WSL sees |
+| Dec 3, 2026 | Own HNSW search over the FAISS graph | Needed to force the start point and record every evaluated node; FAISS only returns counts |
+| Dec 3, 2026 | Week 3 hub explanation for DBpedia at 64 dims rejected | Centering lowered hubness skew from 2.05 to 1.81 but recall stayed at 0.81 to 0.80; links among the true neighbors explain it instead |
+| Dec 3, 2026 | Week 4 results come from the code in the Week 4 code commit | Same as Weeks 2 and 3: the environment files record `65ac11d+dirty` |
+| Dec 7, 2026 | Repository trimmed for the final version | Weekly deliverables moved to `reports/`; console logs and the citation file removed (the CSVs hold every number) |

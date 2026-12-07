@@ -27,6 +27,10 @@
 For the Week 3 query bridges (mitigation M3) the other 5,980 dev questions, never used as test
 queries, form the pool of past user questions; `Split.q_ood_rows` records which rows were tested.
 
+For the size condition C3 (Week 4) each seed draws one 200,000 passage sample and the smaller
+bases (12,500 to 100,000) are its prefixes, so the bases are nested and only n changes. The same
+1,000 ID and 1,000 OOD queries are used at every size.
+
 Seed 0 for every sample. 4.3% of ID queries have a near duplicate in the base (cosine above 0.95);
 they are kept and reported.
 
