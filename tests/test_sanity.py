@@ -160,3 +160,21 @@ def test_bridge_nodes_are_walked_but_never_returned():
     idx.set_ef(50)
     ids, _ = idx.knn_query(Q, k=10)
     assert (ids < 3000).all()
+
+
+def test_own_hnsw_search_matches_faiss():
+    import faiss
+    from knnfail.graph import HNSWGraph
+    rng = np.random.default_rng(5)
+    X = unit(rng.standard_normal((4000, 24)).astype(np.float32))
+    Q = unit(rng.standard_normal((40, 24)).astype(np.float32))
+    idx = faiss.IndexHNSWFlat(24, 8, faiss.METRIC_INNER_PRODUCT)
+    idx.hnsw.efConstruction = 100
+    idx.add(X)
+    _, I = idx.search(Q, 10, params=faiss.SearchParametersHNSW(efSearch=32))
+    G = HNSWGraph(idx, X)
+    same = np.mean([len(set(G.search(q, 10, 32)[0].tolist()) & set(i.tolist())) / 10 for q, i in zip(Q, I)])
+    assert same > 0.99
+    gt, _ = exact_knn(X, Q[:5], 10)
+    for q, g in zip(Q[:5], gt):                       # forced start: level 0 begins at that node
+        assert G.search(q, 10, 32, entry=int(g[0]))[3] == g[0]
