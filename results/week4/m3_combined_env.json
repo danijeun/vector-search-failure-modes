@@ -1,0 +1,45 @@
+{
+ "config": {
+  "seeds": [
+   0,
+   1,
+   2
+  ],
+  "k": 10,
+  "Ms": [
+   16,
+   32
+  ],
+  "n_bridges": 5980,
+  "msmarco": {
+   "n_base": 200000,
+   "n_test": 1000,
+   "n_dev": 6980
+  },
+  "ef": [
+   10,
+   16,
+   32,
+   64,
+   128,
+   256,
+   512
+  ]
+ },
+ "env": {
+  "git_commit": "65ac11d+dirty",
+  "python": "3.13.9",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.40",
+  "cpu": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+  "cpu_count": 16,
+  "versions": {
+   "numpy": "2.4.3",
+   "scipy": "1.17.1",
+   "scikit-learn": "1.8.0",
+   "pyarrow": "23.0.1",
+   "faiss-cpu": "1.16.0",
+   "hnswlib": "0.8.0",
+   "threadpoolctl": "3.6.0"
+  }
+ }
+}
